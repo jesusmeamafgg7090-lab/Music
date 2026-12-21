@@ -1,0 +1,82 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{background:#000 center/cover fixed;color:#fff;font-family:sans-serif;padding:16px 14px 90px}
+header,.tabs,.row,.ctl{display:flex;align-items:center;gap:12px}
+h1{flex:1;font:italic 34px cursive}
+button{background:none;border:0;color:#fff;font-size:22px;padding:8px}
+.tabs{margin:12px 0}.tabs button{font-size:15px;border-radius:20px;padding:8px 18px;color:#888}
+.tabs .on{background:#fff;color:#000}
+.row{background:rgba(24,24,28,.6);border:1px solid #ffffff1c;border-radius:22px;padding:10px;margin-bottom:10px;backdrop-filter:blur(3px)}
+.img{width:62px;height:62px;border-radius:16px;background:#222 center/cover;flex:none;display:grid;place-items:center;font-size:26px}
+.nome{flex:1;font:italic bold 21px cursive;overflow-wrap:anywhere}
+#add{position:fixed;bottom:18px;left:20%;right:20%;background:#fff;color:#000;border-radius:30px;font-size:16px;padding:15px}
+#tela,#cfg{position:fixed;background:#000 center/cover;transition:.35s}
+#tela{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:20px;transform:translateY(100%);visibility:hidden}
+#tela.on{transform:none;visibility:visible}
+#capa{width:min(78vw,45vh);height:min(78vw,45vh);border-radius:32px;font-size:80px;box-shadow:0 20px 60px #000}
+#tela .nome{flex:none;text-align:center;font-size:28px;text-shadow:0 2px 8px #000}
+input[type=range]{width:100%;accent-color:#fff}
+.ctl{justify-content:center}.ctl button{font-size:30px;min-width:56px}
+#pp{background:#fff;color:#000;border-radius:50%;width:72px;height:72px}
+.off{opacity:.3}
+#cfg{top:60px;right:14px;border:1px solid #333;border-radius:20px;padding:12px;display:none;flex-direction:column;z-index:2}
+#cfg button{font-size:16px;text-align:left}
+select{background:#222;color:#fff;border:0;border-radius:12px;padding:8px}
+</style>
+<header><h1>Minhas músicas</h1><button onclick="cfg.style.display=cfg.style.display=='flex'?'none':'flex'">⋮</button></header>
+<div id="cfg"><button onclick="fw.click()">Escolher wallpaper</button><button onclick="semWall()">Tirar wallpaper</button></div>
+<div class="tabs"><button id="t0" class="on" onclick="aba(0)">Todas</button><button id="t1" onclick="aba(1)">Favoritos</button></div>
+<div id="lista"></div>
+<button id="add" onclick="fm.click()">Adicionar músicas</button>
+<div id="tela">
+ <button style="align-self:flex-start" onclick="back()">⌄</button>
+ <div id="capa" class="img" onclick="ff.click()"></div>
+ <div id="titulo" class="nome"></div>
+ <div style="width:100%"><input id="seek" type="range" value="0" step="0.1" oninput="au.currentTime=this.value"><div id="tempo" style="text-align:center">0:00</div></div>
+ <div class="ctl"><button onclick="pula(-1)">⏮&#xFE0E;</button><button id="pp" onclick="au.paused?au.play():au.pause()">▶&#xFE0E;</button><button onclick="pula(1)">⏭&#xFE0E;</button></div>
+ <div class="ctl"><button id="rep" class="off" onclick="au.loop=!au.loop;this.classList.toggle('off')">🔁</button>
+ <select id="vel" onchange="au.playbackRate=au.defaultPlaybackRate=+this.value"><option>0.5</option><option>0.75</option><option selected value="1">1</option><option>1.25</option><option>1.5</option><option>2</option></select>
+ <button id="fav" onclick="favoritar(atual)">♡</button><button onclick="apagar()">🗑</button></div>
+</div>
+<audio id="au"></audio>
+<input hidden type="file" id="fm" accept="audio/*" multiple><input hidden type="file" id="ff" accept="image/*"><input hidden type="file" id="fw" accept="image/*">
+<script>
+let db,songs=[],soFav=0,atual=null;
+const urls=new Map(),url=b=>urls.get(b)||(urls.set(b,URL.createObjectURL(b)),urls.get(b));
+const st=(n,m)=>db.transaction(n,m).objectStore(n);
+const req=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const salvar=s=>req(st('m','readwrite').put(s)).catch(()=>alert('Sem espaço para salvar'));
+const foto=(el,s)=>{el.style.backgroundImage=s.foto?`url(${url(s.foto)})`:'';el.textContent=s.foto?'':'♪'};
+function render(){lista.innerHTML='';const l=songs.filter(s=>!soFav||s.fav);
+ if(!l.length)lista.textContent=soFav?'Toque no ♡ de uma música para vê-la aqui.':'Adicione músicas do seu celular.';
+ for(const s of l){const d=document.createElement('div');d.className='row';d.innerHTML='<div class="img"></div><div class="nome"></div><button></button>';
+  const[i,n,b]=d.children;foto(i,s);n.textContent=s.nome;b.textContent=s.fav?'♥':'♡';
+  b.onclick=e=>{e.stopPropagation();favoritar(s)};d.onclick=()=>abrir(s);lista.append(d)}}
+function aba(f){soFav=f;t0.className=f?'':'on';t1.className=f?'on':'';render()}
+function mostra(){foto(capa,atual);titulo.textContent=atual.nome;fav.textContent=atual.fav?'♥':'♡'}
+function abrir(s){if(s!==atual){atual=s;au.src=url(s.audio);au.play()}mostra();tela.classList.add('on');cfg.style.display='none'}
+function back(){if(tela.classList.contains('on')){tela.classList.remove('on');return true}return false}
+function pula(n){let l=songs.filter(s=>!soFav||s.fav);if(!l.length)l=songs;const s=l[(l.indexOf(atual)+n+l.length)%l.length];if(s){atual=null;abrir(s)}}
+function favoritar(s){s.fav=!s.fav;salvar(s);render();if(atual)mostra()}
+async function apagar(){if(!confirm('Apagar esta música do app?'))return;au.pause();await req(st('m','readwrite').delete(atual.id));songs=songs.filter(s=>s!==atual);atual=null;back();render()}
+const fmt=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+au.ontimeupdate=()=>{seek.max=au.duration||0;seek.value=au.currentTime;tempo.textContent=fmt(au.currentTime)+' / '+fmt(au.duration||0)};
+au.onplay=()=>pp.textContent='❚❚';au.onpause=()=>pp.textContent='▶\uFE0E';au.onended=()=>pula(1);
+// capa embutida no MP3 (ID3v2.3/2.4)
+async function capaMp3(f){const h=new Uint8Array(await f.slice(0,10).arrayBuffer());if(String.fromCharCode(...h.slice(0,3))!='ID3')return null;
+ const sync=(a,i)=>a[i]<<21|a[i+1]<<14|a[i+2]<<7|a[i+3];
+ const d=new Uint8Array(await f.slice(10,10+sync(h,6)).arrayBuffer());
+ for(let p=0;p+10<d.length&&d[p];){const n=h[3]==4?sync(d,p+4):new DataView(d.buffer).getUint32(p+4);
+  if(String.fromCharCode(...d.slice(p,p+4))=='APIC'){const q=d.slice(p+10,p+10+n),e=q[0];let i=q.indexOf(0,1);const tipo=String.fromCharCode(...q.slice(1,i));i+=2;
+   if(e==1||e==2){while(q[i]||q[i+1])i+=2;i+=2}else i=q.indexOf(0,i)+1;return new Blob([q.slice(i)],{type:tipo})}
+  p+=10+n}return null}
+fm.onchange=async()=>{for(const f of fm.files){const s={nome:f.name.replace(/\.\w+$/,''),audio:f,foto:await capaMp3(f).catch(()=>null)};const id=await salvar(s);if(id){s.id=id;songs.push(s)}render()}fm.value=''};
+ff.onchange=()=>{if(ff.files[0]){atual.foto=ff.files[0];salvar(atual);mostra();render()}};
+const wall=b=>[document.body,tela].forEach(e=>e.style.backgroundImage=b?`linear-gradient(#0007,#0007),url(${url(b)})`:'');
+fw.onchange=()=>{const f=fw.files[0];if(f){req(st('c','readwrite').put(f,'wall'));wall(f)}cfg.style.display='none'};
+function semWall(){st('c','readwrite').delete('wall');wall();cfg.style.display='none'}
+const o=indexedDB.open('player',1);
+o.onupgradeneeded=()=>{o.result.createObjectStore('m',{keyPath:'id',autoIncrement:true});o.result.createObjectStore('c')};
+o.onsuccess=async()=>{db=o.result;songs=await req(st('m').getAll());wall(await req(st('c').get('wall')));render()};
+</script>
