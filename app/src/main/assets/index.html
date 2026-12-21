@@ -68,6 +68,21 @@ async function capaMp3(f){const h=new Uint8Array(await f.slice(0,10).arrayBuffer
  const sync=(a,i)=>a[i]<<21|a[i+1]<<14|a[i+2]<<7|a[i+3];
  const d=new Uint8Array(await f.slice(10,10+sync(h,6)).arrayBuffer());
  for(let p=0;p+10<d.length&&d[p];){const n=h[3]==4?sync(d,p+4):new DataView(d.buffer).getUint32(p+4);
+                                   <script>
+add.hidden=true;
+document.querySelector('[onclick="apagar()"]').hidden=true;
+const guarda=s=>st('c','readwrite').put({fav:s.fav,foto:s.foto instanceof Blob?s.foto:null},s.audio);
+function capaDe(s){if(s.foto||s.viu)return;s.viu=1;const c=Android.capa(s.path);if(c){s.foto=c;urls.set(c,c)}}
+const ver=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;ver.unobserve(e.target);capaDe(e.target.s);foto(e.target.firstChild,e.target.s)}));
+const renderBase=render;
+render=()=>{renderBase();const l=songs.filter(s=>!soFav||s.fav);if(!songs.length)lista.textContent='Nenhuma música. Confira a permissão do app.';if(l.length)[...lista.children].forEach((d,i)=>{d.s=l[i];ver.observe(d)})};
+const mostraBase=mostra;
+mostra=()=>{capaDe(atual);mostraBase()};
+favoritar=s=>{s.fav=!s.fav;guarda(s);render();if(atual)mostra()};
+ff.onchange=()=>{if(ff.files[0]){atual.foto=ff.files[0];guarda(atual);mostra();render()}};
+async function carregar(){if(!db)return;const nova=[];for(const a of JSON.parse(Android.musicas())){const x=await req(st('c').get(a.url))||{};urls.set(a.url,a.url);nova.push({nome:a.nome,path:a.path,audio:a.url,fav:x.fav,foto:x.foto})}songs=nova;render()}
+o.onsuccess=async()=>{db=o.result;wall(await req(st('c').get('wall')));carregar()};
+</script>
   if(String.fromCharCode(...d.slice(p,p+4))=='APIC'){const q=d.slice(p+10,p+10+n),e=q[0];let i=q.indexOf(0,1);const tipo=String.fromCharCode(...q.slice(1,i));i+=2;
    if(e==1||e==2){while(q[i]||q[i+1])i+=2;i+=2}else i=q.indexOf(0,i)+1;return new Blob([q.slice(i)],{type:tipo})}
   p+=10+n}return null}
